@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JS Package Sandbox &amp; UNPKG Dependency Mapper</title>
+  <style>
+    :root {
+      --bg-body: #15191b;
+      --bg-card: #1e2326;
+      --bg-input: #272d31;
+      --border-color: #32393e;
+      --text-main: #edf1f4;
+      --text-muted: #93a0a8;
+      --accent-orange: #ff7b29;
+      --accent-green: #64c855;
+      --accent-blue: #4ea1f3;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { overflow-y: scroll; }
+    body { background-color: var(--bg-body); color: var(--text-main); font-family: var(--font-sans); display: flex; justify-content: center; padding: 2rem 1rem; line-height: 1.5; }
+
+    .container { width: 100%; max-width: 780px; display: flex; flex-direction: column; gap: 1.25rem; }
+
+    .card {
+      background: linear-gradient(165deg, #22282c 0%, #1a1f22 100%);
+      border: 1px solid #353d42;
+      border-top: 1px solid #465057;
+      border-radius: 14px;
+      padding: 1.25rem 1.5rem;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .title-main { font-size: 1.1rem; font-weight: 700; }
+
+    .badge {
+      font-size: 0.78rem;
+      background: var(--bg-input);
+      color: var(--accent-blue);
+      border: 1px solid var(--border-color);
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-bottom: 0.85rem;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+      background: #14181a;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.6rem 0.95rem;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    input[type="text"]:focus { border-color: var(--accent-orange); }
+
+    button {
+      background: var(--accent-orange);
+      color: #15191b;
+      border: none;
+      padding: 0.6rem 1.15rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.preset {
+      background: var(--bg-input);
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+      padding: 0.3rem 0.7rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    button.preset:hover { color: #ffffff; border-color: var(--accent-orange); }
+
+    .preset-strip { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; font-size: 0.78rem; color: var(--text-muted); }
+
+    .esm-box {
+      background: #14181a;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.75rem 0.95rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--accent-green);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      word-break: break-all;
+    }
+
+    details.pkg-folder {
+      background: #14181a;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.55rem 0.85rem;
+      margin-bottom: 0.5rem;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    details.pkg-folder summary {
+      cursor: pointer;
+      font-weight: 700;
+      color: var(--accent-orange);
+      user-select: none;
+    }
+
+    .file-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.3rem 0.5rem 0.3rem 1.2rem;
+      border-bottom: 1px solid #1f2428;
+      color: var(--text-main);
+    }
+
+    .file-item:last-child { border-bottom: none; }
+    .file-size { color: var(--accent-green); }
+
+    .dep-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 0.6rem;
+    }
+
+    .dep-pill {
+      background: #14181a;
+      border: 1px solid var(--border-color);
+      border-left: 3px solid var(--accent-blue);
+      border-radius: 6px;
+      padding: 0.55rem 0.75rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="nav-placeholder"></div>
+    <script>
+      fetch("menu.html").then(r => r.text()).then(html => {
+        const box = document.getElementById("nav-placeholder");
+        box.innerHTML = html;
+        const tpl = box.querySelector("#footer-tpl");
+        if (tpl) box.parentElement.appendChild(tpl.content.cloneNode(true));
+        const current = location.pathname.split("/").pop() || "index.html";
+        box.querySelectorAll("a").forEach(a => {
+          if (a.getAttribute("href") === current) a.classList.add("active");
+        });
+        if (!document.querySelector('script[src="cursor.js"]')) {
+          const s = document.createElement("script");
+          s.src = "cursor.js";
+          document.body.appendChild(s);
+        }
+      });
+    </script>
+
+    <!-- UNPKG Package Loader Card -->
+    <div class="card">
+      <div class="header-row">
+        <div class="title-main">UNPKG Live Package &amp; Dependency Sandbox</div>
+        <span class="badge" id="pkgStatusBadge">Ready (unpkg.com edge)</span>
+      </div>
+
+      <div class="search-row">
+        <input type="text" id="pkgInput" value="preact@10.26.4" placeholder="Enter npm package (e.g. preact, canvas-confetti, lodash@4.17.21)" spellcheck="false" />
+        <button type="button" id="inspectBtn">Inspect Package</button>
+      </div>
+
+      <div class="preset-strip">
+        <span>Quick Load:</span>
+        <button type="button" class="preset" data-pkg="preact@10.26.4">preact@10.26.4</button>
+        <button type="button" class="preset" data-pkg="canvas-confetti@1.9.3">canvas-confetti</button>
+        <button type="button" class="preset" data-pkg="mootools@1.5.2">mootools</button>
+        <button type="button" class="preset" data-pkg="lucide@0.475.0">lucide icons</button>
+      </div>
+    </div>
+
+    <!-- Zero-Build ESM Import Snippet Card -->
+    <div class="card">
+      <div class="header-row">
+        <div class="title-main">1. Zero-Build Browser ESM Import</div>
+        <span style="font-size:0.78rem; color:var(--text-muted);">https://unpkg.com</span>
+      </div>
+      <div class="esm-box">
+        <span id="esmSnippet">import pkg from "https://unpkg.com";</span>
+        <button type="button" class="preset" id="copyEsmBtn">Copy</button>
+      </div>
+    </div>
+
+    <!-- Dependency Graph Card -->
+    <div class="card">
+      <div class="header-row">
+        <div class="title-main">2. Package Metadata &amp; Dependency Map</div>
+        <span style="font-size:0.78rem; color:var(--text-muted);" id="pkgEntryLabel">package.json</span>
+      </div>
+      <div class="dep-grid" id="depGrid">
+        <div style="color:var(--text-muted); font-size:0.84rem;">Click "Inspect Package" to resolve dependencies from unpkg.com...</div>
+      </div>
+    </div>
+
+    <!-- Foldable File Tree Card -->
+    <div class="card">
+      <div class="header-row">
+        <div class="title-main">3. Foldable Bundle &amp; File Tree (/?meta)</div>
+        <span style="font-size:0.78rem; color:var(--text-muted);" id="totalSizeLabel">0 KB total</span>
+      </div>
+      <div id="treeContainer"></div>
+    </div>
+  </div>
+
+  <script>
+    const pkgInput = document.getElementById("pkgInput");
+    const inspectBtn = document.getElementById("inspectBtn");
+    const pkgStatusBadge = document.getElementById("pkgStatusBadge");
+    const esmSnippet = document.getElementById("esmSnippet");
+    const copyEsmBtn = document.getElementById("copyEsmBtn");
+    const depGrid = document.getElementById("depGrid");
+    const pkgEntryLabel = document.getElementById("pkgEntryLabel");
+    const treeContainer = document.getElementById("treeContainer");
+    const totalSizeLabel = document.getElementById("totalSizeLabel");
+
+    function formatBytes(bytes) {
+      if (!bytes) return "0 B";
+      if (bytes < 1024) return bytes + " B";
+      return (bytes / 1024).toFixed(1) + " KB";
+    }
+
+    function flattenFiles(node, list) {
+      if (!node) return;
+      if (node.type === "file") {
+        list.push(node);
+      } else if (Array.isArray(node.files)) {
+        for (let i = 0; i < node.files.length; i++) {
+          flattenFiles(node.files[i], list);
+        }
+      }
+    }
+
+    async function inspectPackage() {
+      const raw = pkgInput.value.trim();
+      if (!raw) return;
+
+      pkgStatusBadge.textContent = "Fetching from unpkg.com...";
+      esmSnippet.textContent = 'import pkg from "https://unpkg.com' + raw + '";';
+      depGrid.innerHTML = "";
+      treeContainer.innerHTML = "";
+
+      try {
+        const [pkgRes, metaRes] = await Promise.all([
+          fetch("https://unpkg.com" + raw + "/package.json"),
+          fetch("https://unpkg.com" + raw + "/?meta")
+        ]);
+
+        if (!pkgRes.ok || !metaRes.ok) {
+          throw new Error("Package or version not found on unpkg.com");
+        }
+
+        const pkgJson = await pkgRes.json();
+        const metaJson = await metaRes.json();
+
+        pkgStatusBadge.textContent = (pkgJson.name || raw) + " v" + (pkgJson.version || "latest");
+        pkgEntryLabel.textContent = "Main: " + (pkgJson.module || pkgJson.main || "index.js");
+
+        const deps = Object.assign({}, pkgJson.dependencies || {}, pkgJson.peerDependencies || {});
+        const depKeys = Object.keys(deps);
+if (depKeys.length === 0) {
+depGrid.innerHTML = 'Zero external dependenciesStandalone';
+} else {
+depGrid.innerHTML = depKeys.map((k) =>
+'' + k + '' + deps[k] + ''
+).join("");
+}
+const allFiles = new Array();
+flattenFiles(metaJson, allFiles);
+let totalBytes = 0;
+const groups = {};
+for (let i = 0; i < allFiles.length; i++) {
+const f = allFiles[i];
+totalBytes += f.size || 0;
+const cleanPath = (f.path || "").replace(/^//, "");
+const parts = cleanPath.split("/");
+const folder = parts.length > 1 ? "/" + parts[0] : "/ (root)";
+if (!groups[folder]) groups[folder] = new Array();
+groups[folder].push({ path: cleanPath, size: f.size || 0 });
+}
+totalSizeLabel.textContent = allFiles.length + " files • " + formatBytes(totalBytes);
+const folderNames = Object.keys(groups);
+treeContainer.innerHTML = folderNames.map((folder, idx) => {
+const items = groups[folder].map((item) =>
+'' + item.path + '' + formatBytes(item.size) + ''
+).join("");
+const openAttr = idx === 0 ? " open" : "";
+return '<details class="pkg-folder"' + openAttr + '>' + folder + ' (' + groups[folder].length + ' files)' + items + '';
+}).join("");
+} catch (err) {
+pkgStatusBadge.textContent = "Lookup Failed";
+depGrid.innerHTML = 'Could not resolve "' + raw + '" on unpkg.com. Check the package name or version.';
+}
+}
+inspectBtn.addEventListener("click", inspectPackage);
+pkgInput.addEventListener("keydown", (e) => {
+if (e.key === "Enter") inspectPackage();
+});
+copyEsmBtn.addEventListener("click", () => {
+navigator.clipboard.writeText(esmSnippet.textContent);
+copyEsmBtn.textContent = "Copied!";
+setTimeout(() => { copyEsmBtn.textContent = "Copy"; }, 1400);
+});
+document.querySelectorAll("button.preset").forEach((btn) => {
+if (!btn.hasAttribute("data-pkg")) return;
+btn.addEventListener("click", () => {
+pkgInput.value = btn.getAttribute("data-pkg");
+inspectPackage();
+});
+});
+inspectPackage();
+</script>
+</body>
+</html>
