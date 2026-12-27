@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cursor &amp; Micro-Asset Morph Studio</title>
+  <style>
+    :root {
+      --bg-body: #15191b;
+      --bg-card: #1e2326;
+      --bg-input: #272d31;
+      --border-color: #32393e;
+      --text-main: #edf1f4;
+      --text-muted: #93a0a8;
+      --accent-orange: #ff7b29;
+      --accent-green: #64c855;
+      --accent-blue: #4ea1f3;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { overflow-y: scroll; }
+    body { background-color: var(--bg-body); color: var(--text-main); font-family: var(--font-sans); display: flex; justify-content: center; padding: 2rem 1rem; line-height: 1.5; }
+
+    .container { width: 100%; max-width: 780px; display: flex; flex-direction: column; gap: 1.25rem; }
+    .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 1.25rem 1.5rem; }
+
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .title-main { font-size: 1.1rem; font-weight: 700; }
+
+    .badge {
+      font-size: 0.78rem;
+      background: var(--bg-input);
+      color: var(--accent-green);
+      border: 1px solid var(--border-color);
+      padding: 0.25rem 0.65rem;
+      border-radius: 5px;
+      font-weight: 600;
+    }
+
+    .drop-zone {
+      border: 2px dashed #424c52;
+      background: #14181a;
+      border-radius: 8px;
+      padding: 1.25rem;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background-color 0.15s;
+      margin-bottom: 1rem;
+    }
+
+    .drop-zone.dragover {
+      border-color: var(--accent-orange);
+      background: #1d2226;
+      color: var(--text-main);
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.9rem;
+      margin-bottom: 1rem;
+    }
+
+    @media (max-width: 650px) {
+      .controls-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem; }
+
+    select, input[type="range"], input[type="color"] {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 6px;
+      height: 36px;
+      padding: 0.25rem 0.5rem;
+      outline: none;
+    }
+
+    .preview-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    @media (max-width: 650px) {
+      .preview-split { grid-template-columns: 1fr; }
+    }
+
+    .test-pad {
+      background: #14181a;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      height: 130px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      user-select: none;
+    }
+
+    .filmstrip {
+      background: #14181a;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.65rem;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.4rem;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .filmstrip canvas {
+      background: #1e2326;
+      border: 1px solid #2c3338;
+      border-radius: 4px;
+    }
+
+    .toggle-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      font-size: 0.82rem;
+      color: var(--text-main);
+    }
+
+    textarea {
+      width: 100%;
+      height: 120px;
+      background: #14181a;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      color: var(--accent-green);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 0.7rem;
+      resize: vertical;
+      outline: none;
+    }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
+
+    button {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { border-color: var(--accent-orange); }
+    button.primary { background: var(--accent-orange); color: #15191b; border-color: var(--accent-orange); font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="nav-placeholder"></div>
+    <script>
+      fetch("menu.html").then(r => r.text()).then(html => {
+        const box = document.getElementById("nav-placeholder");
+        box.innerHTML = html;
+        const tpl = box.querySelector("#footer-tpl");
+        if (tpl) box.parentElement.appendChild(tpl.content.cloneNode(true));
+        const current = location.pathname.split("/").pop() || "index.html";
+        box.querySelectorAll("a").forEach(a => {
+          if (a.getAttribute("href") === current) a.classList.add("active");
+        });
+        if (!document.querySelector('script[src="cursor.js"]')) {
+          const s = document.createElement("script");
+          s.src = "cursor.js";
+          document.body.appendChild(s);
+        }
+      });
+    </script>
+
+    <!-- 1. Drag & Drop Input Card -->
+    <div class="card">
+      <div class="header-row">
+        <div class="title-main">1. Drop Asset or Choose Vector Preset</div>
+        <span class="badge" id="assetBadge">Vector Preset: Tactical Arrow</span>
+      </div>
+
+      <div class="drop-zone" id="dropZone">
+        <strong>Drag &amp; drop any SVG, PNG, WebP, or GIF here</strong> — or click to browse a local file
+        <input type="file" id="fileInput" accept="image/*" style="display:none;" />
+      </div>
+
+      <div class="preset-row">
+        <span>Built-in Tidbits:</span>
+        <button type="button" class="preset-btn" data-shape="arrow">Tactical Arrow</button>
+        <button type="button" class="preset-btn" data-shape="crosshair">Target Crosshair</button>
+        <button type="button" class="preset-btn" data-shape="orb">Fiber Core Orb</button>
+      </div>
+    </div>
+
+    <!-- 2. Morph & Frame Manipulator Card -->
+    <div class="card">
+      <div class="header-row">
+        <div class="title-main">2. GIF-Style Frame Morph &amp; Live Cursor Sandbox</div>
+        <span style="font-size:0.78rem; color:var(--text-muted);" id="fpsLabel">8 Frames • 10 FPS</span>
+      </div>
+
+      <div class="controls-grid">
+        <div>
+          <label for="morphMode">Morph Animation</label>
+          <select id="morphMode">
+            <option value="pulse" selected>Pulse Scale (GIF Loop)</option>
+            <option value="spin">Radar Spin (360°)</option>
+            <option value="hue">Neon Hue Cycle</option>
+            <option value="static">Static (1 Frame)</option>
+          </select>
+        </div>
+        <div>
+          <label for="primaryColor">Primary Tint</label>
+          <input type="color" id="primaryColor" value="#38bdf8" />
+        </div>
+        <div>
+          <label for="accentColor">Core Accent</label>
+          <input type="color" id="accentColor" value="#ff7b29" />
+        </div>
+        <div>
+          <label for="fpsSlider">Loop Speed (FPS)</label>
+          <input type="range" id="fpsSlider" min="2" max="24" value="10" />
+        </div>
+      </div>
+
+      <div class="preview-split">
+        <div class="test-pad" id="liveTestPad">
+          <strong style="color:var(--text-main);">Hover Here to Test Live Morphing Cursor</strong>
+          <span>Moves using your generated frame sequence</span>
+        </div>
+        <div class="filmstrip" id="filmstripBox" title="Generated 8-frame cursor sprite sheet"></div>
+      </div>
+    </div>
+
+    <!-- 3. Portable CMS / JS Package Exporter -->
+    <div class="card">
+      <div class="header-row">
+        <div class="title-main">3. Portable CMS &amp; Web Embed Package</div>
+        <span class="badge" id="bundleSizeBadge">Bundle Size: 0 Bytes</span>
+      </div>
+
+      <div class="toggle-bar">
+        <input type="checkbox" id="includeTrailChk" checked style="width:16px; height:16px; accent-color:#ff7b29; cursor:pointer;" />
+        <label for="includeTrailChk" style="margin:0; color:var(--text-main); cursor:pointer;">Bundle Fiber-Optic Spark Trail Overlay in Export</label>
+      </div>
+
+      <textarea id="exportCode" readonly spellcheck="false"></textarea>
+
+      <div class="btn-row">
+        <button type="button" class="primary" id="copyBtn">Copy CMS / HTML Embed Snippet</button>
+        <button type="button" id="downloadJsBtn">Download Standalone .js</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const dropZone = document.getElementById("dropZone");
+    const fileInput = document.getElementById("fileInput");
+    const assetBadge = document.getElementById("assetBadge");
+    const morphMode = document.getElementById("morphMode");
+    const primaryColor = document.getElementById("primaryColor");
+    const accentColor = document.getElementById("accentColor");
+    const fpsSlider = document.getElementById("fpsSlider");
+    const fpsLabel = document.getElementById("fpsLabel");
+    const liveTestPad = document.getElementById("liveTestPad");
+    const filmstripBox = document.getElementById("filmstripBox");
+    const includeTrailChk = document.getElementById("includeTrailChk");
+    const exportCode = document.getElementById("exportCode");
+    const bundleSizeBadge = document.getElementById("bundleSizeBadge");
+    let currentShape = "arrow";
+    let uploadedImg = null;
+    let frameDataUrls = new Array();
+    let animTimer = null;
+    let frameIdx = 0;
+    function drawBaseShape(ctx, size, pCol, aCol) {
+      ctx.save();
+        if (uploadedImg) {
+          ctx.drawImage(uploadedImg, 2, 2, size - 4, size - 4);
+          ctx.restore();
+          return;
+          }
+        if (currentShape === "arrow") {
+          ctx.fillStyle = "#1e2326";
+          ctx.strokeStyle = pCol;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(2, 2);
+          ctx.lineTo(24, 12);
+          ctx.lineTo(14, 15);
+          ctx.lineTo(19, 25);
+          ctx.lineTo(16, 27);
+          ctx.lineTo(11, 17);
+          ctx.lineTo(4, 22);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = aCol;
+          ctx.beginPath();
+          ctx.moveTo(2, 2);
+          ctx.lineTo(12, 7);
+          ctx.lineTo(7, 12);
+          ctx.closePath();
+          ctx.fill();
+          } else if (currentShape === "crosshair") {
+          ctx.strokeStyle = pCol;
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(16, 16, 10, 0, Math.PI * 2);
+          ctx.moveTo(16, 2); ctx.lineTo(16, 9);
+          ctx.moveTo(16, 23); ctx.lineTo(16, 30);
+          ctx.moveTo(2, 16); ctx.lineTo(9, 16);
+          ctx.moveTo(23, 16); ctx.lineTo(30, 16);
+          ctx.stroke();
+          ctx.fillStyle = aCol;
+          ctx.beginPath();
+          ctx.arc(16, 16, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          } else {
+          ctx.fillStyle = pCol;
+          ctx.beginPath();
+          ctx.arc(16, 16, 9, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = aCol;
+          ctx.beginPath();
+          ctx.arc(16, 16, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          }
+          ctx.restore();
+          }
+    function rebuildFrames() {
+    const mode = morphMode.value;
+    const count = mode === "static" ? 1 : 8;
+    const fps = Number(fpsSlider.value);
+      fpsLabel.textContent = count + (count === 1 ? " Frame • Static" : " Frames • " + fps + " FPS");
+      frameDataUrls = new Array();
+      filmstripBox.innerHTML = "";
+        for (let i = 0; i < count; i++) {
+          const c = document.createElement("canvas");
+            c.width = 32;
+            c.height = 32;
+          const ctx = c.getContext("2d");
+          const t = i / count;
+            ctx.save();
+            ctx.translate(16, 16);
+            if (mode === "pulse") {
+            const s = 0.78 + Math.sin(t * Math.PI * 2) * 0.22;
+              ctx.scale(s, s);
+            } else if (mode === "spin") {
+              ctx.rotate(t * Math.PI * 2);
+            } else if (mode === "hue") {
+              ctx.filter = "hue-rotate(" + Math.round(t * 360) + "deg)";
+              }
+              ctx.translate(-16, -16);
+              drawBaseShape(ctx, 32, primaryColor.value, accentColor.value);
+              ctx.restore();
+              frameDataUrls.push(c.toDataURL("image/png"));
+              filmstripBox.appendChild(c);
+              }
+              startCursorLoop(fps);
+              updateExportBundle(fps);
+              }
+    function startCursorLoop(fps) {
+      if (animTimer) clearInterval(animTimer);
+        frameIdx = 0;
+      const applyFrame = () => {
+      const url = frameDataUrls[frameIdx % frameDataUrls.length];
+        liveTestPad.style.cursor = 'url("' + url + '") 2 2, auto';
+        frameIdx += 1;
+      };
+      applyFrame();
+      if (frameDataUrls.length > 1) {
+        animTimer = setInterval(applyFrame, Math.round(1000 / fps));
+        }
+      }
+    function updateExportBundle(fps) {
+    const withTrail = includeTrailChk.checked;
+    let trailCode = "";
+      if (withTrail) {
+    const pCol = primaryColor.value;
+    const aCol = accentColor.value;
+      trailCode =
+"var c=document.createElement('canvas');c.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999';document.body.appendChild(c);" +
+"var x=c.getContext('2d'),w=c.width=innerWidth,h=c.height=innerHeight,s=[],lx=-1,ly=-1;" +
+"addEventListener('resize',function(){w=c.width=innerWidth;h=c.height=innerHeight});" +
+"addEventListener('mousemove',function(e){if(lx>0){var dx=e.clientX-lx,dy=e.clientY-ly;if(Math.hypot(dx,dy)>2)s.push({x:e.clientX,y:e.clientY,vx:-dx0.14+(Math.random()-0.5),vy:-dy0.14,l:1,col:Math.random()>0.4?'" + pCol + "':'" + aCol + "'});}lx=e.clientX;ly=e.clientY});" +
+"(function r(){requestAnimationFrame(r);x.clearRect(0,0,w,h);for(var i=s.length-1;i>=0;i--){var p=s[i],px=p.x,py=p.y;p.vx*=0.94;p.vy=p.vy*0.94+0.05;p.x+=p.vx;p.y+=p.vy;p.l-=0.02;if(p.l<=0){s.splice(i,1);continue}x.globalAlpha=p.l;x.strokeStyle=p.col;x.lineWidth=1.5;x.beginPath();x.moveTo(px,py);x.lineTo(p.x,p.y);x.stroke()}})();";
+      }
+    let snippet = "";
+      if (frameDataUrls.length === 1 && !withTrail) {
+        snippet = "\n  body { cursor: url('" + frameDataUrls[0] + "') 2 2, auto; }\n";
+      } else {
+        snippet =
+        "\n" +
+        "(function(){\n" +
+        "  var f=" + JSON.stringify(frameDataUrls) + ",i=0;\n" +
+        "  setInterval(function(){document.body.style.cursor='url("'+f[i++%f.length]+'") 2 2, auto';}," + Math.round(1000 / fps) + ");\n" +
+        (trailCode ? "  " + trailCode + "\n" : "") +
+        "})();\n" +
+        "</script>";
+        }
+exportCode.value = snippet;
+bundleSizeBadge.textContent = "Bundle Size: " + new Blob([snippet]).size.toLocaleString() + " Bytes";
+}
+function handleFile(file) {
+if (!file || !file.type.startsWith("image/")) return;
+const reader = new FileReader();
+reader.onload = (ev) => {
+const img = new Image();
+img.onload = () => {
+uploadedImg = img;
+assetBadge.textContent = "Custom Asset: " + file.name;
+rebuildFrames();
+};
+img.src = ev.target.result;
+};
+reader.readAsDataURL(file);
+}
+dropZone.addEventListener("click", () => fileInput.click());
+fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+dropZone.addEventListener("drop", (e) => {
+e.preventDefault();
+dropZone.classList.remove("dragover");
+handleFile(e.dataTransfer.files[0]);
+});
+document.querySelectorAll(".preset-btn").forEach((btn) => {
+btn.addEventListener("click", () => {
+uploadedImg = null;
+currentShape = btn.getAttribute("data-shape");
+assetBadge.textContent = "Vector Preset: " + btn.textContent;
+rebuildFrames();
+});
+});
+morphMode.addEventListener("change", rebuildFrames);
+primaryColor.addEventListener("input", rebuildFrames);
+accentColor.addEventListener("input", rebuildFrames);
+fpsSlider.addEventListener("input", rebuildFrames);
+includeTrailChk.addEventListener("change", () => updateExportBundle(Number(fpsSlider.value)));
+document.getElementById("copyBtn").addEventListener("click", () => {
+exportCode.select();
+navigator.clipboard.writeText(exportCode.value);
+document.getElementById("copyBtn").textContent = "Copied to Clipboard!";
+setTimeout(() => { document.getElementById("copyBtn").textContent = "Copy CMS / HTML Embed Snippet"; }, 1600);
+});
+document.getElementById("downloadJsBtn").addEventListener("click", () => {
+const cleanJs = exportCode.value.replace(/^\n|</script>$/g, "");
+const blob = new Blob([cleanJs], { type: "application/javascript" });
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = "morph-cursor.js";
+a.click();
+});
+rebuildFrames();
+    </script>
+  </body>
+</html>
