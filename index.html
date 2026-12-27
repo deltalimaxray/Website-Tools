@@ -183,6 +183,36 @@
 
     button:hover { border-color: var(--accent-orange); }
     button.primary { background: var(--accent-orange); color: #15191b; border-color: var(--accent-orange); font-weight: 700; }
+        .std-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      background: #14181a;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .std-table th {
+      background: var(--bg-input);
+      color: var(--text-muted);
+      text-align: left;
+      padding: 0.6rem 0.75rem;
+      font-weight: 600;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .std-table td {
+      padding: 0.6rem 0.75rem;
+      border-bottom: 1px solid #23282c;
+      color: var(--text-main);
+      vertical-align: top;
+    }
+
+    .std-table tr:last-child td { border-bottom: none; }
+    .tag-good { color: var(--accent-green); font-weight: 600; }
+    .tag-warn { color: var(--accent-orange); font-weight: 600; }
+
   </style>
 </head>
 <body>
@@ -284,6 +314,44 @@
         <button type="button" class="primary" id="copyBtn">Copy CMS / HTML Embed Snippet</button>
         <button type="button" id="downloadJsBtn">Download Standalone .js</button>
       </div>
+    </div>
+        <!-- 4. Web & CMS Cursor Standards Comparison Card -->
+    <div class="card">
+      <div class="header-row">
+        <div class="title-main">4. Web &amp; CMS Cursor Standards Comparison</div>
+        <span style="font-size:0.78rem; color:var(--text-muted);">Browser &amp; Bundle Trade-Offs</span>
+      </div>
+
+      <table class="std-table">
+        <thead>
+          <tr>
+            <th>Standard</th>
+            <th>Typical Size</th>
+            <th>Animation &amp; Effects</th>
+            <th>Best CMS / Site Use Case</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>CSS SVG Data-URI</strong><br><span style="color:var(--text-muted); font-size:0.74rem;">Static inline vector</span></td>
+            <td><span class="tag-good">~350 – 700 B</span></td>
+            <td>Crisp vector edges at any DPI; static single frame only.</td>
+            <td>Zero-JS static sites, blogs, and fast-loading landing pages.</td>
+          </tr>
+          <tr>
+            <td><strong>PNG Frame Loop (JS)</strong><br><span style="color:var(--text-muted); font-size:0.74rem;">8-frame 32×32 sprite</span></td>
+            <td><span class="tag-warn">~3 – 6 KB</span></td>
+            <td>True GIF-style morphs (pulse, spin, hue cycle) at 1–24 FPS.</td>
+            <td>WordPress, Shopify, and Webflow embeds needing animated pointers.</td>
+          </tr>
+          <tr>
+            <td><strong>JS Canvas Overlay</strong><br><span style="color:var(--text-muted); font-size:0.74rem;">Fixed 60 FPS particle layer</span></td>
+            <td><span class="tag-good">~1.1 KB</span></td>
+            <td>Physics-driven fiber-optic trails, gravity drips, and click bursts.</td>
+            <td>Interactive studios, portfolios, and web apps with custom HUDs.</td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   </div>
 
