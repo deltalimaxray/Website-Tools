@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HUD Hero Backdrop, 2000s Text Runner &amp; Fiber Pointer Demo</title>
+  <style>
+    :root {
+      --bg-body: #15191b;
+      --bg-card: #1e2326;
+      --border-color: #32393e;
+      --text-main: #edf1f4;
+      --text-muted: #93a0a8;
+      --accent-orange: #ff7b29;
+      --accent-green: #64c855;
+      --accent-blue: #38bdf8;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* Custom Tactical SVG Pointer */
+    html, body {
+      cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='28' height='28' viewBox='0 0 28 28'><polygon points='2,2 22,11 13,14 18,23 15,25 10,16 4,21' fill='%231e2326' stroke='%2338bdf8' stroke-width='1.5' stroke-linejoin='round'/><polygon points='2,2 11,6 6,11' fill='%23ff7b29'/></svg>") 2 2, auto;
+    }
+
+    button, a {
+      cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='28' height='28' viewBox='0 0 28 28'><polygon points='2,2 22,11 13,14 18,23 15,25 10,16 4,21' fill='%23ff7b29' stroke='%23ffffff' stroke-width='1.5' stroke-linejoin='round'/></svg>") 2 2, pointer;
+    }
+
+    body {
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      display: flex;
+      justify-content: center;
+      padding: 2.5rem 1rem;
+      line-height: 1.5;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* Animated Dotted Grid Hero Banner */
+    .hud-hero {
+      position: relative;
+      overflow: hidden;
+      background-color: var(--bg-card);
+      background-image: radial-gradient(rgba(148, 163, 184, 0.18) 1px, transparent 1px);
+      background-size: 20px 20px;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 2rem 1.75rem;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+    }
+
+    .hud-hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.18), transparent 68%);
+      pointer-events: none;
+      animation: hudPulse 5s ease-in-out infinite alternate;
+    }
+
+    @keyframes hudPulse {
+      0% { opacity: 0.45; transform: scale(0.98); }
+      100% { opacity: 1; transform: scale(1.04); }
+    }
+
+    .hero-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--accent-blue);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.4rem;
+    }
+
+    .hero-title {
+      font-size: 1.65rem;
+      font-weight: 700;
+      margin-bottom: 0.6rem;
+    }
+
+    .hero-sub {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      max-width: 600px;
+      margin-bottom: 1.25rem;
+    }
+
+    /* Early-2000s LED / Matrix Text Runner Strip */
+    .runner-strip {
+      position: relative;
+      z-index: 1;
+      background: #111517;
+      border: 1px solid #2b3237;
+      border-radius: 8px;
+      padding: 0.55rem 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      overflow: hidden;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+    }
+
+    .runner-badge {
+      background: var(--accent-orange);
+      color: #15191b;
+      font-weight: 700;
+      font-size: 0.72rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .runner-viewport {
+      flex: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+    }
+
+    .runner-track {
+      display: inline-block;
+      color: var(--accent-green);
+      animation: marqueeRun 18s linear infinite;
+    }
+
+    .runner-track:hover {
+      animation-play-state: paused;
+    }
+
+    @keyframes marqueeRun {
+      0% { transform: translateX(0%); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .btn-row {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 1.25rem;
+    }
+
+    button {
+      background: #272d31;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.5rem 0.95rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: border-color 0.15s;
+    }
+
+    button:hover { border-color: var(--accent-orange); }
+    button.primary { background: var(--accent-orange); color: #15191b; border-color: var(--accent-orange); font-weight: 700; }
+
+    #fiberCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fiberCanvas"></canvas>
+
+  <div class="container">
+    <div class="hud-hero" id="heroBanner">
+      <div class="hero-kicker">Early-2000s Web HUD • Interactive Sandbox</div>
+      <div class="hero-title">Website-Tools &amp; Micro-Asset Studio</div>
+      <div class="hero-sub">
+        Move your mouse across the dotted matrix banner to weave glowing fiber-optic strands and gravity-dripping sparks, or click below to trigger a radial spark burst.
+      </div>
+
+      <!-- Continuous Early-2000s Text Runner -->
+      <div class="runner-strip">
+        <span class="runner-badge">LIVE TICKER</span>
+        <div class="runner-viewport">
+          <div class="runner-track" id="runnerTrack">
+            ★ BUILT WITH GOOGLE AI &nbsp;•&nbsp; RAIDEN INT. SANDBOX &nbsp;•&nbsp; ZERO-DEPENDENCY FREEWARE &nbsp;•&nbsp; FIBER-OPTIC POINTER ENGINE &nbsp;•&nbsp; 64×64 / 128×128 BITMAP FONTS &nbsp;•&nbsp;
+            ★ BUILT WITH GOOGLE AI &nbsp;•&nbsp; RAIDEN INT. SANDBOX &nbsp;•&nbsp; ZERO-DEPENDENCY FREEWARE &nbsp;•&nbsp; FIBER-OPTIC POINTER ENGINE &nbsp;•&nbsp; 64×64 / 128×128 BITMAP FONTS &nbsp;•&nbsp;
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="primary" id="burstBtn">Trigger Center Spark Burst</button>
+        <button type="button" id="toggleGridBtn">Toggle Dotted Grid Glow</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById("fiberCanvas");
+      const ctx = canvas.getContext("2d");
+      let w = (canvas.width = window.innerWidth);
+      let h = (canvas.height = window.innerHeight);
+
+      window.addEventListener("resize", function () {
+        w = canvas.width = window.innerWidth;
+        h = canvas.height = window.innerHeight;
+      });
+
+      const sparks = new Array();
+      const palette = new Array("#38bdf8", "#67e8f9", "#ff7b29", "#ff9e5e");
+      let lastX = -100;
+      let lastY = -100;
+
+      function spawnSparks(x, y, vx, vy, count) {
+        for (let i = 0; i < count; i++) {
+          const color = palette[Math.floor(Math.random() * palette.length)];
+          sparks.push({
+            x: x + (Math.random() * 4 - 2),
+            y: y + (Math.random() * 4 - 2),
+            vx: vx + (Math.random() * 2.2 - 1.1),
+            vy: vy + (Math.random() * 2.2 - 1.1),
+            life: 1.0,
+            decay: 0.016 + Math.random() * 0.012,
+            color: color,
+            width: i === 0 ? 1.8 : 1.1
+          });
+        }
+      }
+
+      window.addEventListener("mousemove", function (e) {
+        if (lastX < 0) {
+          lastX = e.clientX;
+          lastY = e.clientY;
+          return;
+        }
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        const speed = Math.hypot(dx, dy);
+
+        if (speed > 1.5) {
+          const steps = Math.min(4, Math.ceil(speed / 16));
+          for (let s = 1; s <= steps; s++) {
+            const t = s / steps;
+            spawnSparks(lastX + dx * t, lastY + dy * t, -dx * 0.14, -dy * 0.14, 3);
+          }
+        }
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+
+      window.addEventListener("mousedown", function (e) {
+        spawnSparks(e.clientX, e.clientY, 0, -0.8, 18);
+      });
+
+      document.getElementById("burstBtn").addEventListener("click", function () {
+        const rect = document.getElementById("heroBanner").getBoundingClientRect();
+        spawnSparks(rect.left + rect.width / 2, rect.top + rect.height / 2, 0, -1.2, 36);
+      });
+
+      document.getElementById("toggleGridBtn").addEventListener("click", function () {
+        const hero = document.getElementById("heroBanner");
+        hero.style.backgroundImage = hero.style.backgroundImage === "none"
+          ? "radial-gradient(rgba(148, 163, 184, 0.18) 1px, transparent 1px)"
+          : "none";
+      });
+
+      function render() {
+        requestAnimationFrame(render);
+        ctx.clearRect(0, 0, w, h);
+
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const p = sparks[i];
+          const prevX = p.x;
+          const prevY = p.y;
+
+          p.vx *= 0.94;
+          p.vy = p.vy * 0.94 + 0.048;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life -= p.decay;
+
+          if (p.life <= 0) {
+            sparks.splice(i, 1);
+            continue;
+          }
+
+          ctx.save();
+          ctx.globalAlpha = Math.pow(p.life, 1.3);
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = p.width;
+          ctx.lineCap = "round";
+          ctx.shadowBlur = 7;
+          ctx.shadowColor = p.color;
+          ctx.beginPath();
+          ctx.moveTo(prevX, prevY);
+          ctx.lineTo(p.x, p.y);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
