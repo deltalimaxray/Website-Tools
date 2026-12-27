@@ -421,71 +421,81 @@
       }
     let snippet = "";
       if (frameDataUrls.length === 1 && !withTrail) {
-        snippet = "\n  body { cursor: url('" + frameDataUrls[0] + "') 2 2, auto; }\n";
+        snippet = openStyle + "\n  body { cursor: url('" + frameDataUrls[0] + "') 2 2, auto; }\n" + closeStyle;
       } else {
         snippet =
-        "\n" +
-        "(function(){\n" +
-        "  var f=" + JSON.stringify(frameDataUrls) + ",i=0;\n" +
-        "  setInterval(function(){document.body.style.cursor='url("'+f[i++%f.length]+'") 2 2, auto';}," + Math.round(1000 / fps) + ");\n" +
-        (trailCode ? "  " + trailCode + "\n" : "") +
-        "})();\n" +
-        "</script>";
-        }
-exportCode.value = snippet;
-bundleSizeBadge.textContent = "Bundle Size: " + new Blob([snippet]).size.toLocaleString() + " Bytes";
-}
-function handleFile(file) {
-if (!file || !file.type.startsWith("image/")) return;
-const reader = new FileReader();
-reader.onload = (ev) => {
-const img = new Image();
-img.onload = () => {
-uploadedImg = img;
-assetBadge.textContent = "Custom Asset: " + file.name;
-rebuildFrames();
-};
-img.src = ev.target.result;
-};
-reader.readAsDataURL(file);
-}
-dropZone.addEventListener("click", () => fileInput.click());
-fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
-dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
-dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
-dropZone.addEventListener("drop", (e) => {
-e.preventDefault();
-dropZone.classList.remove("dragover");
-handleFile(e.dataTransfer.files[0]);
-});
-document.querySelectorAll(".preset-btn").forEach((btn) => {
-btn.addEventListener("click", () => {
-uploadedImg = null;
-currentShape = btn.getAttribute("data-shape");
-assetBadge.textContent = "Vector Preset: " + btn.textContent;
-rebuildFrames();
-});
-});
-morphMode.addEventListener("change", rebuildFrames);
-primaryColor.addEventListener("input", rebuildFrames);
-accentColor.addEventListener("input", rebuildFrames);
-fpsSlider.addEventListener("input", rebuildFrames);
-includeTrailChk.addEventListener("change", () => updateExportBundle(Number(fpsSlider.value)));
-document.getElementById("copyBtn").addEventListener("click", () => {
-exportCode.select();
-navigator.clipboard.writeText(exportCode.value);
-document.getElementById("copyBtn").textContent = "Copied to Clipboard!";
-setTimeout(() => { document.getElementById("copyBtn").textContent = "Copy CMS / HTML Embed Snippet"; }, 1600);
-});
-document.getElementById("downloadJsBtn").addEventListener("click", () => {
-const cleanJs = exportCode.value.replace(/^\n|</script>$/g, "");
-const blob = new Blob([cleanJs], { type: "application/javascript" });
-const a = document.createElement("a");
-a.href = URL.createObjectURL(blob);
-a.download = "morph-cursor.js";
-a.click();
-});
-rebuildFrames();
-    </script>
-  </body>
+          openTag + "\n" +
+          "(function(){\n" +
+          "  var f=" + JSON.stringify(frameDataUrls) + ",i=0;\n" +
+          "  setInterval(function(){document.body.style.cursor='url(\"'+f[i++%f.length]+'\") 2 2, auto';}," + Math.round(1000 / fps) + ");\n" +
+          (trailCode ? "  " + trailCode + "\n" : "") +
+          "})();\n" +
+          closeTag;
+      }
+
+      exportCode.value = snippet;
+      bundleSizeBadge.textContent = "Bundle Size: " + new Blob([snippet]).size.toLocaleString() + " Bytes";
+    }
+
+    function handleFile(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          uploadedImg = img;
+          assetBadge.textContent = "Custom Asset: " + file.name;
+          rebuildFrames();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    dropZone.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+    dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      handleFile(e.dataTransfer.files[0]);
+    });
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        uploadedImg = null;
+        currentShape = btn.getAttribute("data-shape");
+        assetBadge.textContent = "Vector Preset: " + btn.textContent;
+        rebuildFrames();
+      });
+    });
+
+    morphMode.addEventListener("change", rebuildFrames);
+    primaryColor.addEventListener("input", rebuildFrames);
+    accentColor.addEventListener("input", rebuildFrames);
+    fpsSlider.addEventListener("input", rebuildFrames);
+    includeTrailChk.addEventListener("change", () => updateExportBundle(Number(fpsSlider.value)));
+
+    document.getElementById("copyBtn").addEventListener("click", () => {
+      exportCode.select();
+      navigator.clipboard.writeText(exportCode.value);
+      document.getElementById("copyBtn").textContent = "Copied to Clipboard!";
+      setTimeout(() => { document.getElementById("copyBtn").textContent = "Copy CMS / HTML Embed Snippet"; }, 1600);
+    });
+
+    document.getElementById("downloadJsBtn").addEventListener("click", () => {
+      const rawLines = exportCode.value.split("\n");
+      const bodyLines = rawLines.length > 2 ? rawLines.slice(1, -1) : rawLines;
+      const cleanJs = bodyLines.join("\n");
+      const blob = new Blob([cleanJs], { type: "application/javascript" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "morph-cursor.js";
+      a.click();
+    });
+
+    rebuildFrames();
+  </script>
+</body>
 </html>
