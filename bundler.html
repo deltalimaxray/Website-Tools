@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JS Config &amp; Output Bundler</title>
+  <style>
+    :root {
+      --bg-body: #15191b;
+      --bg-card: #1e2326;
+      --bg-input: #272d31;
+      --border-color: #32393e;
+      --text-main: #edf1f4;
+      --text-muted: #93a0a8;
+      --accent-orange: #ff7b29;
+      --accent-green: #64c855;
+      --accent-blue: #4ea1f3;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { overflow-y: scroll; }
+    body { background-color: var(--bg-body); color: var(--text-main); font-family: var(--font-sans); display: flex; justify-content: center; padding: 2rem 1rem; line-height: 1.5; }
+
+    .container { width: 100%; max-width: 780px; display: flex; flex-direction: column; gap: 1.25rem; }
+    .card { background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 1.25rem 1.5rem; }
+
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .title-main { font-size: 1.1rem; font-weight: 700; }
+
+    .badge {
+      font-size: 0.78rem;
+      background: var(--bg-input);
+      color: var(--accent-green);
+      border: 1px solid var(--border-color);
+      padding: 0.25rem 0.65rem;
+      border-radius: 5px;
+      font-weight: 600;
+    }
+
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.9rem;
+    }
+
+    @media (max-width: 650px) {
+      .module-grid { grid-template-columns: 1fr; }
+    }
+
+    .mod-box {
+      background: #14181a;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .mod-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--text-main);
+    }
+
+    .mod-sub {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .sub-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-top: 0.25rem;
+    }
+
+    label { display: block; font-size: 0.74rem; color: var(--text-muted); margin-bottom: 0.2rem; }
+
+    select, input[type="number"], input[type="color"] {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 5px;
+      height: 32px;
+      padding: 0.2rem 0.45rem;
+      font-size: 0.8rem;
+      outline: none;
+    }
+
+    textarea {
+      width: 100%;
+      height: 155px;
+      background: #14181a;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      color: var(--accent-green);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      padding: 0.75rem;
+      resize: vertical;
+      outline: none;
+    }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.85rem; }
+
+    button {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.45rem 0.9rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover { border-color: var(--accent-orange); }
+    button.primary { background: var(--accent-orange); color: #15191b; border-color: var(--accent-orange); font-weight: 700; }
+    button.test-snd { background: #1e293b; border-color: #38bdf8; color: #7dd3fc; padding: 0.3rem 0.65rem; font-size: 0.75rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="nav-placeholder"></div>
+    <script>
+      fetch("menu.html").then(r => r.text()).then(html => {
+        const box = document.getElementById("nav-placeholder");
+        box.innerHTML = html;
+        const tpl = box.querySelector("#footer-tpl");
+        if (tpl) box.parentElement.appendChild(tpl.content.cloneNode(true));
+        const current = location.pathname.split("/").pop() || "index.html";
+        box.querySelectorAll("a").forEach(a => {
+          if (a.getAttribute("href") === current) a.classList.add("active");
+        });
+        if (!document.querySelector('script[src="cursor.js"]')) {
+          const s = document.createElement("script");
+          s.src = "cursor.js";
+          document.body.appendChild(s);
+        }
+      });
+    </script>
+
+    <!-- 1. Select & Configure Modules -->
+    <div class="card">
+      <div class="header-row">
+        <div class="title-main">1. Select &amp; Configure Bundle Modules</div>
+        <span class="badge" id="activeCountBadge">3 Modules Selected</span>
+      </div>
+
+      <div class="module-grid">
+        <!-- Module A: Standard SVG Cursor Set -->
+        <div class="mod-box">
+          <div class="mod-head">
+            <span>A. Tactical SVG Cursor Roles</span>
+            <input type="checkbox" id="chkCursor" checked style="width:16px; height:16px; accent-color:#ff7b29;" />
+          </div>
+          <div class="mod-sub">Injects custom SVG pointers for <code>default</code>, <code>pointer</code>, <code>text</code>, and <code>move</code> states.</div>
+          <div class="sub-controls">
+            <div>
+              <label for="curEdgeCol">Edge Stroke</label>
+              <input type="color" id="curEdgeCol" value="#38bdf8" />
+            </div>
+            <div>
+              <label for="curCoreCol">Active Core</label>
+              <input type="color" id="curCoreCol" value="#ff7b29" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Module B: Fiber-Optic Trail -->
+        <div class="mod-box">
+          <div class="mod-head">
+            <span>B. Fiber-Optic Spark Trail</span>
+            <input type="checkbox" id="chkTrail" checked style="width:16px; height:16px; accent-color:#ff7b29;" />
+          </div>
+          <div class="mod-sub">60 FPS canvas filament trail with gravity-dripping sparks on pointer movement.</div>
+          <div class="sub-controls">
+            <div>
+              <label for="trailGravity">Drip Gravity</label>
+              <select id="trailGravity">
+                <option value="0.02">Zero-G Float (0.02)</option>
+                <option value="0.05" selected>Cinematic Drip (0.05)</option>
+                <option value="0.12">Heavy Spark (0.12)</option>
+              </select>
+            </div>
+            <div>
+              <label for="trailLife">Trail Persistence</label>
+              <select id="trailLife">
+                <option value="0.035">Short Snappy</option>
+                <option value="0.018" selected>Medium Ribbon</option>
+                <option value="0.010">Long Afterglow</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Module C: Web Audio UI Synth (Sine, Saw, Triangle, Square) -->
+        <div class="mod-box">
+          <div class="mod-head">
+            <span>C. Web Audio UI Micro-Synth</span>
+            <input type="checkbox" id="chkAudio" checked style="width:16px; height:16px; accent-color:#ff7b29;" />
+          </div>
+          <div class="mod-sub">Zero-asset oscillator feedback for button clicks &amp; hover ticks.</div>
+          <div class="sub-controls">
+            <div>
+              <label for="waveType">Oscillator Waveform</label>
+              <select id="waveType">
+                <option value="sine">Sine (Soft Ping)</option>
+                <option value="triangle" selected>Triangle (Warm Tick)</option>
+                <option value="square">Square (8-Bit Retro)</option>
+                <option value="sawtooth">Sawtooth (Sharp Buzz)</option>
+              </select>
+            </div>
+            <div>
+              <label for="pitchHz">Base Pitch (Hz)</label>
+              <input type="number" id="pitchHz" value="660" min="110" max="2400" step="10" />
+            </div>
+            <div>
+              <label for="triggerMode">UI Trigger Event</label>
+              <select id="triggerMode">
+                <option value="click" selected>On Button / Link Click</option>
+                <option value="hover">On Hover + Click</option>
+              </select>
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button type="button" class="test-snd" id="previewSoundBtn" style="width:100%; height:32px;">▶ Test Tone</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Module D: 16x16 Bitmap Font Helper -->
+        <div class="mod-box">
+          <div class="mod-head">
+            <span>D. 16-Bit Font Canvas Helper</span>
+            <input type="checkbox" id="chkFont" style="width:16px; height:16px; accent-color:#ff7b29;" />
+          </div>
+          <div class="mod-sub">Exposes <code>window.drawBitGlyph(ctx, word16Arr, x, y, scale, color)</code> for crisp LED matrix rendering.</div>
+          <div class="sub-controls">
+            <div>
+              <label for="fontScale">Default Pixel Scale</label>
+              <select id="fontScale">
+                <option value="2">2× (32×32 px)</option>
+                <option value="4" selected>4× (64×64 px)</option>
+                <option value="8">8× (128×128 px)</option>
+              </select>
+            </div>
+            <div>
+              <label for="fontDefaultCol">Default Ink</label>
+              <input type="color" id="fontDefaultCol" value="#64c855" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Compiled Bundle Output -->
+    <div class="card">
+      <div class="header-row">
+        <div class="title-main">2. Compiled Single-File Output</div>
+        <span class="badge" id="outputSizeBadge">Bundle Size: 0 Bytes</span>
+      </div>
+
+      <textarea id="bundleOutput" readonly spellcheck="false"></textarea>
+
+      <div class="btn-row">
+        <button type="button" class="primary" id="copyBundleBtn">Copy HTML Embed Snippet</button>
+        <button type="button" id="downloadBundleBtn">Download website-bundle.js</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+const chkCursor = document.getElementById("chkCursor");
+const curEdgeCol = document.getElementById("curEdgeCol");
+const curCoreCol = document.getElementById("curCoreCol");
+const chkTrail = document.getElementById("chkTrail");
+const trailGravity = document.getElementById("trailGravity");
+const trailLife = document.getElementById("trailLife");
+const chkAudio = document.getElementById("chkAudio");
+const waveType = document.getElementById("waveType");
+const pitchHz = document.getElementById("pitchHz");
+const triggerMode = document.getElementById("triggerMode");
+const chkFont = document.getElementById("chkFont");
+const fontScale = document.getElementById("fontScale");
+const fontDefaultCol = document.getElementById("fontDefaultCol");
+const activeCountBadge = document.getElementById("activeCountBadge");
+const outputSizeBadge = document.getElementById("outputSizeBadge");
+const bundleOutput = document.getElementById("bundleOutput");
+function playPreviewTone() {
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+const ctx = new AudioCtx();
+const osc = ctx.createOscillator();
+const gain = ctx.createGain();
+osc.type = waveType.value;
+const freq = Math.max(80, Math.min(4000, Number(pitchHz.value) || 660));
+osc.frequency.setValueAtTime(freq, ctx.currentTime);
+osc.frequency.exponentialRampToValueAtTime(freq * 1.25, ctx.currentTime + 0.055);
+gain.gain.setValueAtTime(0.08, ctx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.065);
+osc.connect(gain);
+gain.connect(ctx.destination);
+osc.start();
+osc.stop(ctx.currentTime + 0.07);
+}
+function compileBundle() {
+const parts = new Array();
+let count = 0;
+if (chkCursor.checked) {
+count += 1;
+const e = encodeURIComponent(curEdgeCol.value);
+const c = encodeURIComponent(curCoreCol.value);
+parts.push(
+"var st=document.createElement('style');" +
+"st.textContent="body{cursor:url(\"data:image/svg+xml;utf8,\") 2 2,auto}a,button,select{cursor:url(\"data:image/svg+xml;utf8,\") 2 2,pointer}";" +
+"document.head.appendChild(st);"
+);
+}
+if (chkTrail.checked) {
+count += 1;
+const g = trailGravity.value;
+const d = trailLife.value;
+const pCol = curEdgeCol.value;
+const aCol = curCoreCol.value;
+parts.push(
+"var cv=document.createElement('canvas');cv.style.cssText='position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999';document.body.appendChild(cv);" +
+"var cx=cv.getContext('2d'),w=cv.width=innerWidth,h=cv.height=innerHeight,sp=[],lx=-1,ly=-1;" +
+"addEventListener('resize',function(){w=cv.width=innerWidth;h=cv.height=innerHeight});" +
+"addEventListener('mousemove',function(ev){if(lx>0){var dx=ev.clientX-lx,dy=ev.clientY-ly;if(Math.hypot(dx,dy)>2)sp.push({x:ev.clientX,y:ev.clientY,vx:-dx0.14+(Math.random()-0.5),vy:-dy0.14,l:1,col:Math.random()>0.4?'" + pCol + "':'" + aCol + "'});}lx=ev.clientX;ly=ev.clientY});" +
+"(function lp(){requestAnimationFrame(lp);cx.clearRect(0,0,w,h);for(var i=sp.length-1;i>=0;i--){var p=sp[i],px=p.x,py=p.y;p.vx*=0.94;p.vy=p.vy*0.94+" + g + ";p.x+=p.vx;p.y+=p.vy;p.l-=" + d + ";if(p.l<=0){sp.splice(i,1);continue}cx.globalAlpha=p.l;cx.strokeStyle=p.col;cx.lineWidth=1.5;cx.beginPath();cx.moveTo(px,py);cx.lineTo(p.x,p.y);cx.stroke()}})();"
+);
+}
+if (chkAudio.checked) {
+count += 1;
+const wType = waveType.value;
+const freq = Math.max(80, Math.min(4000, Number(pitchHz.value) || 660));
+const evBind = triggerMode.value === "hover"
+? "document.addEventListener('mouseover',function(e){if(e.target.closest('button,a'))beep(" + Math.round(freq * 0.75) + ",0.03)});"
+: "";
+parts.push(
+"var ac=null;function beep(f,dur){if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();var o=ac.createOscillator(),g=ac.createGain();o.type='" + wType + "';o.frequency.setValueAtTime(f,ac.currentTime);g.gain.setValueAtTime(0.06,ac.currentTime);g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+dur);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+dur)}" +
+"document.addEventListener('click',function(e){if(e.target.closest('button,a'))beep(" + freq + ",0.06)});" +
+evBind
+);
+}
+if (chkFont.checked) {
+count += 1;
+const sc = fontScale.value;
+const fc = fontDefaultCol.value;
+parts.push(
+"window.drawBitGlyph=function(ctx,rows,x,y,s,col){s=s||" + sc + ";ctx.fillStyle=col||'" + fc + "';for(var r=0;r<16;r++){for(var c=0;c<16;c++){if(rows[r]&(1<<(15-c)))ctx.fillRect(x+cs,y+rs,s-1,s-1)}}};"
+);
+}
+activeCountBadge.textContent = count + (count === 1 ? " Module Selected" : " Modules Selected");
+const openTag = "<scr" + "ipt>";
+const closeTag = "</scr" + "ipt>";
+const bodyCode = parts.length > 0 ? "(function(){\n  " + parts.join("\n  ") + "\n})();" : "// Select at least one module above to generate code.";
+const fullSnippet = openTag + "\n" + bodyCode + "\n" + closeTag;
+bundleOutput.value = fullSnippet;
+outputSizeBadge.textContent = "Bundle Size: " + new Blob([fullSnippet]).size.toLocaleString() + " Bytes";
+}
+document.getElementById("previewSoundBtn").addEventListener("click", playPreviewTone);
+const allInputs = new Array(
+chkCursor, curEdgeCol, curCoreCol,
+chkTrail, trailGravity, trailLife,
+chkAudio, waveType, pitchHz, triggerMode,
+chkFont, fontScale, fontDefaultCol
+);
+allInputs.forEach((el) => {
+el.addEventListener("input", compileBundle);
+el.addEventListener("change", compileBundle);
+});
+document.getElementById("copyBundleBtn").addEventListener("click", () => {
+bundleOutput.select();
+navigator.clipboard.writeText(bundleOutput.value);
+const btn = document.getElementById("copyBundleBtn");
+btn.textContent = "Copied HTML Snippet!";
+setTimeout(() => { btn.textContent = "Copy HTML Embed Snippet"; }, 1500);
+});
+document.getElementById("downloadBundleBtn").addEventListener("click", () => {
+const rawLines = bundleOutput.value.split("\n");
+const bodyLines = rawLines.length > 2 ? rawLines.slice(1, -1) : rawLines;
+const blob = new Blob([bodyLines.join("\n")], { type: "application/javascript" });
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+a.download = "website-bundle.js";
+a.click();
+});
+compileBundle();
+</script>
+</body>
+</html>
