@@ -34,10 +34,10 @@
       cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='28' height='28' viewBox='0 0 28 28'><polygon points='2,2 22,11 13,14 18,23 15,25 10,16 4,21' fill='%231e2326' stroke='%2338bdf8' stroke-width='1.5' stroke-linejoin='round'/><polygon points='2,2 11,6 6,11' fill='%23ff7b29'/></svg>") 2 2, auto;
     }
 
-    button, a {
-      cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='28' height='28' viewBox='0 0 28 28'><polygon points='2,2 22,11 13,14 18,23 15,25 10,16 4,21' fill='%23ff7b29' stroke='%23ffffff' stroke-width='1.5' stroke-linejoin='round'/></svg>") 2 2, pointer;
-    }
-
+    button, {position: relative; background: #272d31; border: 1px solid var(--border-color); color: var(--text-main); padding: 0.5rem 0.95rem; border-radius: 6px; font-size: 0.82rem; font-weight: 600; transition: border-color 0.2s ease, box-shadow 0.25s ease, transform 0.1s ease;}
+            a {cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://w3.org' width='28' height='28' viewBox='0 0 28 28'><polygon points='2,2 22,11 13,14 18,23 15,25 10,16 4,21' fill='%23ff7b29' stroke='%23ffffff' stroke-width='1.5' stroke-linejoin='round'/></svg>") 2 2, pointer;}
+    button:hover {border-color: var(--accent-orange); box-shadow: 0 0 18px 2px rgba(255, 123, 41, 0.42), inset 0 0 8px rgba(255, 123, 41, 0.2);}
+    
     body {
       background-color: var(--bg-body);
       color: var(--text-main);
